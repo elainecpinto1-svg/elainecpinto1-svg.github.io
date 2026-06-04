@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Futebol Manager — Equações FC</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark: #0d3320;
+    --green-mid: #1a5c38;
+    --green-pitch: #2d8653;
+    --green-light: #4caf76;
+    --gold: #f5c842;
+    --gold-dark: #c9a22e;
+    --blue-accent: #3a86ff;
+    --red-accent: #e63946;
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --card: #1c1c25;
+    --card2: #22222d;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f0f4;
+    --text2: #9090a0;
+    --text3: #5a5a6a;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.18s ease;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SPLIT LAYOUT */
+  #split-wrapper {
+    display: flex;
+    width: 100%;
+    flex: 1;
+    align-items: flex-start;
+  }
+  #game-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #guide-col {
+    width: 340px;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    height: calc(100vh - 60px);
+    position: sticky;
+    top: 60px;
+    overflow-y: auto;
+    padding: 1.25rem;
+    display: none;
+  }
+  #guide-col.open { display: block; }
+  body.split-mode #game-col #app { max-width: 600px; }
+
+  .guide-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .guide-section { margin-bottom: 1.25rem; }
+  .guide-section-title {
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .guide-item {
+    display: flex; gap: 10px;
+    font-size: 13px; color: var(--text2);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .guide-item-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .guide-em { color: var(--text); font-weight: 500; }
+  .guide-tip {
+    background: rgba(245,200,66,0.08);
+    border: 1px solid rgba(245,200,66,0.2);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .guide-eq-example {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--green-light);
+    margin: 4px 0 8px;
+  }
+  .guide-steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+  }
+  .guide-steps li {
+    counter-increment: step;
+    font-size: 12px; color: var(--text2);
+    padding: 5px 0 5px 28px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    line-height: 1.5;
+  }
+  .guide-steps li:last-child { border-bottom: none; }
+  .guide-steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 5px;
+    width: 18px; height: 18px;
+    background: var(--green-mid);
+    border-radius: 50%;
+    font-size: 10px; font-weight: 700;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* toggle button in header */
+  .btn-guide-toggle {
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .btn-guide-toggle:hover { background: var(--bg3); color: var(--text); }
+  .btn-guide-toggle.active {
+    background: rgba(245,200,66,0.12);
+    border-color: rgba(245,200,66,0.35);
+    color: var(--gold);
+  }
+
+  /* HEADER */
+  #header {
+    width: 100%;
+    background: linear-gradient(135deg, var(--green-dark) 0%, #0d2918 100%);
+    border-bottom: 1px solid rgba(77,175,118,0.25);
+    padding: 0 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    gap: 12px;
+  }
+  .club-brand { display: flex; align-items: center; gap: 10px; }
+  .club-crest {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .club-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+  .club-sub { font-size: 11px; color: var(--green-light); }
+  .hud { display: flex; gap: 18px; align-items: center; }
+  .hud-stat { text-align: center; }
+  .hud-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+  .hud-val.gold { color: var(--gold); }
+  .hud-val.blue { color: var(--blue-accent); }
+  .hud-val.green { color: var(--green-light); }
+  .hud-lbl { font-size: 10px; color: var(--text3); letter-spacing: 0.5px; }
+  .hud-div { width: 1px; height: 28px; background: var(--border); }
+
+  /* LAYOUT */
+  #app {
+    width: 100%;
+    max-width: 900px;
+    padding: 1.5rem;
+    flex: 1;
+    transition: max-width .3s ease;
+  }
+
+  /* NAV */
+  #nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 9px 8px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .nav-btn .nav-icon { font-size: 16px; }
+  .nav-btn:hover { background: var(--bg3); color: var(--text); }
+  .nav-btn.active {
+    background: var(--green-mid);
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(45,134,83,0.35);
+  }
+
+  /* SCREENS */
+  .screen { display: none; animation: fadeIn .2s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green-light);
+  }
+
+  /* STAT CHIPS */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-chip {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .chip-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; margin-bottom: 2px; }
+  .chip-lbl { font-size: 11px; color: var(--text3); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .btn:hover { background: var(--bg3); border-color: var(--border2); }
+  .btn:active { transform: scale(0.97); }
+  .btn-green {
+    background: var(--green-mid);
+    border-color: var(--green-pitch);
+    color: #fff;
+  }
+  .btn-green:hover { background: var(--green-pitch); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    border-color: var(--gold-dark);
+    color: #1a1200;
+    font-weight: 600;
+  }
+  .btn-gold:hover { filter: brightness(1.08); }
+  .btn-red { background: rgba(230,57,70,0.15); border-color: var(--red-accent); color: var(--red-accent); }
+  .btn-full { width: 100%; margin-top: 10px; }
+
+  /* === TREINO === */
+  .difficulty-tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .diff-tab {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-align: center;
+  }
+  .diff-tab:hover { border-color: var(--border2); color: var(--text); }
+  .diff-tab.active-easy { background: rgba(77,175,118,0.15); border-color: var(--green-light); color: var(--green-light); }
+  .diff-tab.active-medium { background: rgba(245,200,66,0.15); border-color: var(--gold); color: var(--gold); }
+  .diff-tab.active-hard { background: rgba(230,57,70,0.15); border-color: var(--red-accent); color: var(--red-accent); }
+
+  .eq-display {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .eq-display::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(45,134,83,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .eq-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .eq-hint { font-size: 12px; color: var(--text3); }
+  .eq-step-hint {
+    font-size: 12px;
+    color: var(--text2);
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    margin-top: 10px;
+    border-left: 2px solid var(--green-mid);
+    display: none;
+  }
+
+  .answer-row { display: flex; gap: 8px; }
+  .answer-input {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 18px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .answer-input:focus { border-color: var(--green-light); }
+  .answer-input.correct { border-color: var(--green-light); background: rgba(77,175,118,0.08); }
+  .answer-input.wrong { border-color: var(--red-accent); background: rgba(230,57,70,0.08); animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  .feedback-box {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    display: none;
+  }
+  .feedback-box.ok { background: rgba(77,175,118,0.15); border: 1px solid rgba(77,175,118,0.4); color: #7de3a8; display: block; }
+  .feedback-box.err { background: rgba(230,57,70,0.12); border: 1px solid rgba(230,57,70,0.35); color: #f08090; display: block; }
+
+  .progress-wrap { margin-top: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-bottom: 5px; }
+  .progress-track { background: var(--bg2); border-radius: 4px; height: 5px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green-mid), var(--green-light)); transition: width .4s ease; }
+
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(245,200,66,0.12); border: 1px solid rgba(245,200,66,0.3);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 12px; color: var(--gold); font-weight: 600;
+    margin-top: 10px;
+  }
+
+  /* PASSO A PASSO */
+  .hint-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-size: 12px;
+    cursor: pointer;
+    margin-top: 8px;
+    padding: 0;
+    text-decoration: underline;
+  }
+  .hint-toggle:hover { color: var(--text2); }
+
+  /* NEWS */
+  .news-list { display: flex; flex-direction: column; gap: 0; }
+  .news-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+  .news-item:last-child { border-bottom: none; }
+  .news-item .news-em { color: var(--text); font-weight: 500; }
+  .news-time { font-size: 11px; color: var(--text3); margin-right: 6px; }
+
+  /* === ELENCO === */
+  .formation-wrap {
+    background: linear-gradient(180deg, #1a5c38 0%, #0d3320 100%);
+    border-radius: var(--radius);
+    padding: 1.5rem 1rem;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .pitch-lines {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.12;
+  }
+  .f-rows { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+  .f-row { display: flex; justify-content: center; gap: 10px; }
+  .f-player {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    text-align: center;
+    min-width: 70px;
+    backdrop-filter: blur(4px);
+    transition: all var(--transition);
+    cursor: default;
+  }
+  .f-player.star {
+    background: rgba(245,200,66,0.18);
+    border-color: rgba(245,200,66,0.45);
+  }
+  .f-player-pos { font-size: 9px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.5px; }
+  .f-player-name { font-size: 12px; color: #fff; font-weight: 500; margin-top: 2px; }
+  .f-player-pow { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+
+  .roster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .roster-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .player-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .player-info-name { font-size: 14px; font-weight: 600; }
+  .player-info-pos { font-size: 11px; color: var(--text3); }
+  .player-stars { font-size: 12px; color: var(--gold); margin-top: 2px; }
+  .player-power-bar { margin-top: 5px; }
+  .pow-track { background: var(--border); border-radius: 3px; height: 3px; margin-top: 2px; }
+  .pow-fill { background: var(--blue-accent); border-radius: 3px; height: 100%; }
+
+  /* === MERCADO === */
+  .market-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .market-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    transition: border-color var(--transition);
+  }
+  .market-card:hover { border-color: var(--border2); }
+  .market-card.owned { border-color: rgba(77,175,118,0.4); background: rgba(77,175,118,0.06); }
+  .market-card.cant-afford { opacity: 0.55; }
+  .market-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .market-name { font-size: 14px; font-weight: 600; }
+  .market-pos-badge {
+    font-size: 10px; padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(58,134,255,0.15);
+    border: 1px solid rgba(58,134,255,0.3);
+    color: var(--blue-accent);
+    font-weight: 600;
+  }
+  .market-stars { color: var(--gold); font-size: 13px; margin-bottom: 6px; }
+  .market-stats { display: flex; gap: 14px; font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+  .market-footer { display: flex; justify-content: space-between; align-items: center; }
+  .market-price { font-size: 15px; font-weight: 700; color: var(--gold); }
+  .owned-tag {
+    font-size: 11px; padding: 3px 8px;
+    background: rgba(77,175,118,0.18);
+    border: 1px solid rgba(77,175,118,0.4);
+    border-radius: 20px; color: var(--green-light);
+  }
+
+  .stadium-card {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stadium-card:last-child { border-bottom: none; padding-bottom: 0; }
+  .stadium-icon { font-size: 24px; margin-right: 12px; }
+  .stadium-info { flex: 1; }
+  .stadium-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .stadium-desc { font-size: 12px; color: var(--text2); }
+  .stadium-built { font-size: 11px; color: var(--green-light); display: flex; align-items: center; gap: 4px; }
+
+  /* === CAMPEONATO === */
+  .bracket-match {
+    display: flex; align-items: center;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+  .bracket-match.next { border-color: var(--green-mid); }
+  .match-team { flex: 1; }
+  .match-team-name { font-size: 14px; font-weight: 500; }
+  .match-team-pow { font-size: 11px; color: var(--text3); }
+  .match-vs { font-size: 12px; color: var(--text3); font-weight: 600; }
+  .match-score { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; min-width: 60px; text-align: center; }
+  .score-win { color: var(--green-light); }
+  .score-draw { color: var(--gold); }
+  .score-loss { color: var(--red-accent); }
+
+  .result-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: 1rem;
+    display: none;
+  }
+  .result-score-big { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; }
+  .result-label { font-size: 14px; color: var(--text2); margin-top: 6px; }
+  .result-reward { font-size: 13px; color: var(--gold); margin-top: 8px; font-weight: 500; }
+
+  .table-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .table-row:last-child { border-bottom: none; }
+  .table-pos { width: 20px; text-align: center; color: var(--text3); font-size: 12px; }
+  .table-pos.first { color: var(--gold); font-weight: 700; }
+  .table-name { flex: 1; font-weight: 500; }
+  .table-pts { font-weight: 700; color: var(--green-light); min-width: 40px; text-align: right; }
+  .table-rec { color: var(--text3); font-size: 11px; min-width: 60px; text-align: right; }
+
+  /* win probability bar */
+  .win-prob {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--text2);
+    margin: 10px 0;
+  }
+  .prob-bar { flex: 1; height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .prob-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green-mid), var(--green-light)); transition: width .5s; }
+
+  /* modal */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    display: none;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    max-width: 380px;
+    width: 90%;
+    text-align: center;
+  }
+  .modal h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--text2); margin-bottom: 1.25rem; }
+
+  /* badges */
+  .badge {
+    display: inline-block; font-size: 10px; padding: 2px 8px;
+    border-radius: 20px; font-weight: 600; letter-spacing: 0.3px;
+  }
+  .badge-gold { background: rgba(245,200,66,0.18); color: var(--gold); border: 1px solid rgba(245,200,66,0.35); }
+  .badge-green { background: rgba(77,175,118,0.18); color: var(--green-light); border: 1px solid rgba(77,175,118,0.35); }
+  .badge-red { background: rgba(230,57,70,0.15); color: var(--red-accent); border: 1px solid rgba(230,57,70,0.35); }
+
+  /* toast */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--card); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 10px 20px;
+    font-size: 13px; z-index: 300;
+    transition: transform .3s ease;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* season end */
+  .champion-banner {
+    background: linear-gradient(135deg, rgba(245,200,66,0.18) 0%, rgba(245,200,66,0.05) 100%);
+    border: 1px solid rgba(245,200,66,0.35);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  .champion-trophy { font-size: 48px; margin-bottom: 8px; }
+  .champion-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--gold); }
+
+  /* responsive */
+  @media (max-width: 600px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .market-grid, .roster-grid { grid-template-columns: 1fr; }
+    .nav-btn span { display: none; }
+    .hud { gap: 12px; }
+    .eq-text { font-size: 22px; }
+  }
+
+  /* ===== CONFIGURAÇÕES ===== */
+  .cfg-section { margin-bottom: 1.5rem; }
+  .cfg-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text3);
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cfg-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .cfg-label { font-size: 12px; color: var(--text2); }
+  .cfg-input {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color var(--transition);
+    width: 100%;
+  }
+  .cfg-input:focus { border-color: var(--green-light); }
+  .cfg-input.mono { font-family: monospace; font-size: 13px; }
+  .player-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .player-editor-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .player-editor-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .player-editor-emoji { font-size: 20px; }
+  .player-editor-pos {
+    font-size: 10px; padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(58,134,255,0.15);
+    border: 1px solid rgba(58,134,255,0.3);
+    color: var(--blue-accent);
+    font-weight: 600;
+  }
+  .eq-editor-item {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr 100px 36px;
+    gap: 8px;
+    align-items: center;
+  }
+  .eq-editor-item .eq-label { font-size: 11px; color: var(--text3); margin-bottom: 3px; }
+  .btn-icon {
+    width: 34px; height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+    flex-shrink: 0;
+  }
+  .btn-icon:hover { background: var(--bg3); color: var(--red-accent); border-color: var(--red-accent); }
+  .btn-add {
+    width: 100%; padding: 8px;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text3);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all var(--transition);
+    margin-top: 4px;
+  }
+  .btn-add:hover { border-color: var(--green-light); color: var(--green-light); background: rgba(77,175,118,0.05); }
+  .diff-section {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .diff-section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .diff-section-title { font-size: 13px; font-weight: 600; }
+  .diff-toggle { font-size: 12px; color: var(--text3); }
+  .eq-list { display: flex; flex-direction: column; gap: 0; }
+  .validate-msg {
+    font-size: 12px; padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    margin-top: 6px;
+  }
+  .validate-ok  { background: rgba(77,175,118,0.12); color: #7de3a8; }
+  .validate-err { background: rgba(230,57,70,0.12); color: #f08090; }
+  .cfg-save-bar {
+    position: sticky; bottom: 0;
+    background: var(--bg);
+    padding: 12px 0 4px;
+    display: flex; gap: 8px;
+  }
+  .tabs-cfg { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+  .tab-cfg {
+    padding: 8px 16px; font-size: 13px;
+    background: transparent; border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text2); cursor: pointer;
+    transition: all var(--transition);
+  }
+  .tab-cfg.active { color: var(--green-light); border-bottom-color: var(--green-light); font-weight: 500; }
+  .tab-cfg:hover:not(.active) { color: var(--text); }
+  .cfg-tab-panel { display: none; }
+  .cfg-tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="header-inner">
+    <div class="club-brand">
+      <div class="club-crest">⚽</div>
+      <div>
+        <div class="club-title" id="h-club-name">Equações FC</div>
+        <div class="club-sub" id="h-season">Temporada 1 · Rodada <span id="h-rodada">1</span>/10</div>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="hud-stat">
+        <div class="hud-val gold" id="h-coins">120</div>
+        <div class="hud-lbl">💰 moedas</div>
+      </div>
+      <div class="hud-div"></div>
+      <div class="hud-stat">
+        <div class="hud-val blue" id="h-power">42</div>
+        <div class="hud-lbl">⚡ força</div>
+      </div>
+      <div class="hud-div"></div>
+      <div class="hud-stat">
+        <div class="hud-val green" id="h-pts">0 pts</div>
+        <div class="hud-lbl">🏆 pontos</div>
+      </div>
+      <div class="hud-div"></div>
+      <button class="btn-guide-toggle" onclick="confirmReset()" title="Reiniciar jogo">🔄 Reiniciar</button>
+      <button class="btn-guide-toggle" onclick="shareGame()" title="Compartilhar">🔗 Compartilhar</button>
+      <div class="hud-div"></div>
+      <button class="btn-guide-toggle" id="guide-toggle-btn" onclick="toggleGuide()">📖 Instruções</button>
+    </div>
+  </div>
+</div>
+
+<div id="split-wrapper">
+<div id="game-col">
+<div id="app">
+
+  <nav id="nav">
+    <button class="nav-btn active" onclick="showScreen('treino', this)">
+      <span class="nav-icon">📐</span><span>Treino</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('elenco', this)">
+      <span class="nav-icon">👥</span><span>Elenco</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('mercado', this)">
+      <span class="nav-icon">🛒</span><span>Mercado</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('campeonato', this)">
+      <span class="nav-icon">🏆</span><span>Campeonato</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('config', this)">
+      <span class="nav-icon">⚙️</span><span>Config</span>
+    </button>
+  </nav>
+
+  <!-- ===================== TREINO ===================== -->
+  <div class="screen active" id="screen-treino">
+
+    <div class="stat-row">
+      <div class="stat-chip">
+        <div class="chip-val" style="color:var(--gold)" id="s-coins">120</div>
+        <div class="chip-lbl">moedas</div>
+      </div>
+      <div class="stat-chip">
+        <div class="chip-val" style="color:var(--blue-accent)" id="s-streak">0</div>
+        <div class="chip-lbl">sequência</div>
+      </div>
+      <div class="stat-chip">
+        <div class="chip-val" id="s-solved">0</div>
+        <div class="chip-lbl">resolvidas hoje</div>
+      </div>
+      <div class="stat-chip">
+        <div class="chip-val" style="color:var(--green-light)" id="s-earned">0</div>
+        <div class="chip-lbl">ganhas hoje</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Selecione a dificuldade</div>
+      <div class="difficulty-tabs">
+        <button class="diff-tab active-easy" onclick="setDiff(0,this,'active-easy')">
+          🟢 Fácil<br><small>+15 moedas</small>
+        </button>
+        <button class="diff-tab" onclick="setDiff(1,this,'active-medium')">
+          🟡 Médio<br><small>+30 moedas</small>
+        </button>
+        <button class="diff-tab" onclick="setDiff(2,this,'active-hard')">
+          🔴 Difícil<br><small>+50 moedas</small>
+        </button>
+      </div>
+
+      <div class="eq-display">
+        <div class="eq-text" id="eq-display">3x + 6 = 15</div>
+        <div class="eq-hint">Encontre o valor de x</div>
+        <div class="eq-step-hint" id="step-hint"></div>
+      </div>
+
+      <div class="answer-row">
+        <input class="answer-input" type="number" id="answer-input" placeholder="x = ?" autocomplete="off"
+          onkeydown="if(event.key==='Enter')checkAnswer()">
+        <button class="btn btn-green" onclick="checkAnswer()" style="min-width:90px;">✔ Confirmar</button>
+        <button class="btn" onclick="generateEq()" title="Nova equação">🔄</button>
+      </div>
+
+      <button class="hint-toggle" onclick="toggleHint()" id="hint-toggle-btn">💡 Ver passo a passo</button>
+
+      <div class="feedback-box" id="feedback-box"></div>
+
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Bônus de produtividade</span>
+          <span id="eq-count-lbl">0 / 5 equações</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="eq-progress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div id="streak-area"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Jornal do clube</div>
+      <div class="news-list" id="news-feed">
+        <div class="news-item"><span class="news-time">Agora</span>⚽ Bem-vindo ao <span class="news-em">Equações FC</span>! Resolva equações para ganhar moedas e crescer.</div>
+        <div class="news-item"><span class="news-time">Dica</span>💡 Equações difíceis valem <span class="news-em">50 moedas</span>. Ótimas para contratar estrelas!</div>
+        <div class="news-item"><span class="news-time">Dica</span>🔥 Resolva 5 equações seguidas sem errar para ganhar um <span class="news-em">bônus de 25 moedas</span>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ELENCO ===================== -->
+  <div class="screen" id="screen-elenco">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Formação atual · 4-3-3</div>
+      <div class="formation-wrap">
+        <svg class="pitch-lines" viewBox="0 0 400 220" preserveAspectRatio="none">
+          <rect x="5" y="5" width="390" height="210" fill="none" stroke="white" stroke-width="1"/>
+          <line x1="200" y1="5" x2="200" y2="215" stroke="white" stroke-width="1"/>
+          <circle cx="200" cy="110" r="35" fill="none" stroke="white" stroke-width="1"/>
+          <rect x="130" y="5" width="140" height="45" fill="none" stroke="white" stroke-width="1"/>
+          <rect x="130" y="170" width="140" height="45" fill="none" stroke="white" stroke-width="1"/>
+        </svg>
+        <div class="f-rows" id="formation-view"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Jogadores no elenco</div>
+      <div class="roster-grid" id="roster-view"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MERCADO ===================== -->
+  <div class="screen" id="screen-mercado">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Mercado de transferências</div>
+      <div class="market-grid" id="market-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Melhorias do estádio</div>
+      <div id="stadium-list"></div>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIGURAÇÕES ===================== -->
+  <div class="screen" id="screen-config">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Configurações do jogo</div>
+
+      <div class="tabs-cfg">
+        <button class="tab-cfg active" onclick="switchCfgTab('clube',this)">🏟️ Clube</button>
+        <button class="tab-cfg" onclick="switchCfgTab('jogadores',this)">👥 Jogadores</button>
+        <button class="tab-cfg" onclick="switchCfgTab('equacoes',this)">📐 Equações</button>
+        <button class="tab-cfg" onclick="switchCfgTab('sistema',this)">🔧 Sistema</button>
+      </div>
+
+      <!-- ABA: CLUBE -->
+      <div class="cfg-tab-panel active" id="cfg-clube">
+        <div class="cfg-section">
+          <div class="cfg-section-title">Identidade do clube</div>
+          <div class="cfg-field">
+            <label class="cfg-label">Nome do clube</label>
+            <input class="cfg-input" id="cfg-club-name" type="text" maxlength="30" placeholder="Ex: Equações FC">
+          </div>
+          <div class="cfg-field">
+            <label class="cfg-label">Emoji do escudo</label>
+            <input class="cfg-input" id="cfg-club-emoji" type="text" maxlength="4" placeholder="⚽" style="font-size:20px;width:70px;">
+          </div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-section-title">Recompensas por dificuldade</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+            <div class="cfg-field">
+              <label class="cfg-label">🟢 Fácil (moedas)</label>
+              <input class="cfg-input" id="cfg-r0" type="number" min="5" max="200">
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">🟡 Médio (moedas)</label>
+              <input class="cfg-input" id="cfg-r1" type="number" min="5" max="200">
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">🔴 Difícil (moedas)</label>
+              <input class="cfg-input" id="cfg-r2" type="number" min="5" max="200">
+            </div>
+          </div>
+        </div>
+        <div class="cfg-save-bar">
+          <button class="btn btn-green" style="flex:1" onclick="saveClubeConfig()">💾 Salvar clube</button>
+        </div>
+      </div>
+
+      <!-- ABA: JOGADORES -->
+      <div class="cfg-tab-panel" id="cfg-jogadores">
+        <div class="cfg-section">
+          <div class="cfg-section-title">Elenco base (titulares iniciais)</div>
+          <p style="font-size:12px;color:var(--text3);margin-bottom:10px;">Estes jogadores aparecem na formação antes de qualquer contratação.</p>
+          <div id="base-player-editor-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-section-title">Jogadores do mercado (para contratar)</div>
+          <div class="player-editor-grid" id="player-editor-grid"></div>
+        </div>
+        <div class="cfg-save-bar">
+          <button class="btn btn-green" style="flex:1" onclick="savePlayersConfig()">💾 Salvar jogadores</button>
+          <button class="btn" onclick="resetPlayers()">↩ Restaurar padrão</button>
+        </div>
+      </div>
+
+      <!-- ABA: EQUAÇÕES -->
+      <div class="cfg-tab-panel" id="cfg-equacoes">
+        <div class="cfg-section">
+          <div class="cfg-section-title">Banco de equações personalizadas</div>
+          <p style="font-size:12px;color:var(--text3);margin-bottom:12px;">
+            Adicione equações próprias. Formato: <code style="background:var(--bg2);padding:2px 5px;border-radius:4px;font-size:11px;">expressão = resultado</code> e informe o valor de x.<br>
+            Ex: <code style="background:var(--bg2);padding:2px 5px;border-radius:4px;font-size:11px;">2x + 4 = 10</code> → x = 3. Deixe vazio para usar gerador automático.
+          </p>
+          <div class="diff-section">
+            <div class="diff-section-header" onclick="toggleEqSection('easy')">
+              <div class="diff-section-title">🟢 Fácil</div>
+              <div class="diff-toggle" id="eq-toggle-easy">▼ expandir</div>
+            </div>
+            <div id="eq-list-easy" style="display:none">
+              <div class="eq-list" id="eq-items-easy"></div>
+              <button class="btn-add" onclick="addEqRow('easy')">+ Nova equação fácil</button>
+            </div>
+          </div>
+          <div class="diff-section">
+            <div class="diff-section-header" onclick="toggleEqSection('medium')">
+              <div class="diff-section-title">🟡 Médio</div>
+              <div class="diff-toggle" id="eq-toggle-medium">▼ expandir</div>
+            </div>
+            <div id="eq-list-medium" style="display:none">
+              <div class="eq-list" id="eq-items-medium"></div>
+              <button class="btn-add" onclick="addEqRow('medium')">+ Nova equação média</button>
+            </div>
+          </div>
+          <div class="diff-section">
+            <div class="diff-section-header" onclick="toggleEqSection('hard')">
+              <div class="diff-section-title">🔴 Difícil</div>
+              <div class="diff-toggle" id="eq-toggle-hard">▼ expandir</div>
+            </div>
+            <div id="eq-list-hard" style="display:none">
+              <div class="eq-list" id="eq-items-hard"></div>
+              <button class="btn-add" onclick="addEqRow('hard')">+ Nova equação difícil</button>
+            </div>
+          </div>
+        </div>
+        <div class="cfg-save-bar">
+          <button class="btn btn-green" style="flex:1" onclick="saveEqConfig()">💾 Salvar equações</button>
+          <button class="btn" onclick="clearAllEqs()">🗑 Limpar todas</button>
+        </div>
+      </div>
+
+      <!-- ABA: SISTEMA -->
+      <div class="cfg-tab-panel" id="cfg-sistema">
+        <div class="cfg-section">
+          <div class="cfg-section-title">Dados do progresso</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;">
+            <div class="stat-chip"><div class="chip-val" id="sys-solved">0</div><div class="chip-lbl">equações resolvidas</div></div>
+            <div class="stat-chip"><div class="chip-val" id="sys-streak">0</div><div class="chip-lbl">melhor sequência</div></div>
+            <div class="stat-chip"><div class="chip-val" id="sys-coins">0</div><div class="chip-lbl">moedas gastas</div></div>
+            <div class="stat-chip"><div class="chip-val" id="sys-season">0</div><div class="chip-lbl">temporadas jogadas</div></div>
+          </div>
+        </div>
+        <div class="cfg-section">
+          <div class="cfg-section-title">Ações</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn" onclick="exportSave()">📤 Exportar save (JSON)</button>
+            <button class="btn" onclick="document.getElementById('import-file').click()">📥 Importar save</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importSave(event)">
+            <button class="btn btn-red" onclick="confirmReset()">🗑 Resetar tudo</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</div><!-- end #app -->
+</div><!-- end #game-col -->
+
+<!-- PAINEL DE INSTRUÇÕES -->
+<div id="guide-col">
+  <div class="guide-title">📖 Como jogar</div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">🔄 O loop do jogo</div>
+    <ol class="guide-steps">
+      <li>Vá em <span class="guide-em">📐 Treino</span> e resolva equações para ganhar moedas</li>
+      <li>Use as moedas no <span class="guide-em">🛒 Mercado</span> para contratar jogadores ou melhorar o estádio</span></li>
+      <li>Dispute partidas no <span class="guide-em">🏆 Campeonato</span> — quanto mais forte seu time, mais vitórias</li>
+      <li>Complete as 10 rodadas e tente ser campeão!</li>
+    </ol>
+  </div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">📐 Treino — ganhando moedas</div>
+    <div class="guide-item"><span class="guide-item-icon">🟢</span><div><span class="guide-em">Fácil</span> — equação simples<div class="guide-eq-example">3x + 6 = 15 → x = 3</div></div></div>
+    <div class="guide-item"><span class="guide-item-icon">🟡</span><div><span class="guide-em">Médio</span> — x nos dois lados<div class="guide-eq-example">5x + 3 = 2x + 9 → x = 2</div></div></div>
+    <div class="guide-item"><span class="guide-item-icon">🔴</span><div><span class="guide-em">Difícil</span> — com parênteses<div class="guide-eq-example">3(2x + 4) = 24 → x = 2</div></div></div>
+    <div class="guide-tip">💡 Clique em <strong>"Ver passo a passo"</strong> para ver o raciocínio completo da equação atual.</div>
+    <div class="guide-tip">🔥 Acerte 5 seguidas → <strong>+25 moedas</strong> de bônus de sequência!</div>
+    <div class="guide-tip">🎯 Resolva 5 na sessão → <strong>+30 moedas</strong> de bônus de produtividade!</div>
+  </div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">🛒 Mercado — investindo moedas</div>
+    <div class="guide-item"><span class="guide-item-icon">👤</span><div><span class="guide-em">Jogadores</span> — cada um adiciona força ao time. Quanto mais estrelas, mais caro e mais forte.</div></div>
+    <div class="guide-item"><span class="guide-item-icon">🏟️</span><div><span class="guide-em">Estádio</span> — melhorias permanentes que também aumentam a força. Compra única!</div></div>
+    <div class="guide-tip">💰 Comece comprando jogadores baratos (⭐⭐⭐) para aumentar força rapidamente.</div>
+  </div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">🏆 Campeonato — disputando partidas</div>
+    <div class="guide-item"><span class="guide-item-icon">📊</span><div>Antes de jogar, veja a <span class="guide-em">barra de probabilidade</span> — ela mostra suas chances de vitória.</div></div>
+    <div class="guide-item"><span class="guide-item-icon">✅</span><div><span class="guide-em">Vitória</span> = 3 pontos + 20 moedas de bônus</div></div>
+    <div class="guide-item"><span class="guide-item-icon">➖</span><div><span class="guide-em">Empate</span> = 1 ponto</div></div>
+    <div class="guide-item"><span class="guide-item-icon">❌</span><div><span class="guide-em">Derrota</span> = 0 pontos</div></div>
+    <div class="guide-item"><span class="guide-item-icon">🏅</span><div>Com <span class="guide-em">18+ pontos</span> em 10 rodadas você é campeão!</div></div>
+    <div class="guide-tip">⚠️ Há um fator aleatório em cada jogo — até com 80% de chance você pode perder. É futebol!</div>
+  </div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">⚙️ Config — personalizando</div>
+    <div class="guide-item"><span class="guide-item-icon">🏟️</span><div>Mude o <span class="guide-em">nome e emoji</span> do clube</div></div>
+    <div class="guide-item"><span class="guide-item-icon">👥</span><div>Edite os <span class="guide-em">nomes dos jogadores</span> do elenco e do mercado</div></div>
+    <div class="guide-item"><span class="guide-item-icon">📐</span><div>Cadastre suas <span class="guide-em">próprias equações</span> — ótimo para professores!</div></div>
+    <div class="guide-item"><span class="guide-item-icon">💾</span><div>Exporte e importe o <span class="guide-em">save em JSON</span> para não perder progresso</div></div>
+  </div>
+
+  <div class="guide-section">
+    <div class="guide-section-title">🧠 Estratégia recomendada</div>
+    <ol class="guide-steps">
+      <li>Jogue no <span class="guide-em">fácil</span> até ~50 moedas → compre <span class="guide-em">Zuca</span> (40 moedas)</li>
+      <li>Mude para <span class="guide-em">médio</span> → acumule ~100 moedas → compre <span class="guide-em">Lucca + Rafa</span></li>
+      <li>Tente o <span class="guide-em">difícil</span> → 50 moedas por acerto acelera muito</li>
+      <li>Com ~150 moedas → compre <span class="guide-em">Rony</span> (+18 força!) e domine o campeonato</li>
+    </ol>
+  </div>
+</div><!-- end #guide-col -->
+
+</div><!-- end #split-wrapper -->
+
+<!-- toast -->
+<div id="toast"></div>
+
+<!-- modal genérico -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div id="modal-body"></div>
+    <button class="btn btn-green" style="width:100%" onclick="closeModal()">Fechar</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ESTADO DO JOGO (salvo em localStorage)
+// ============================================================
+const SAVE_KEY = 'eq_fc_save_v2';
+
+const DEFAULT_STATE = {
+  coins: 120,
+  power: 42,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  pts: 0,
+  rodada: 1,
+  season: 1,
+  streak: 0,
+  bestStreak: 0,
+  solved: 0,       // total geral
+  solvedToday: 0,  // sessão atual
+  earnedToday: 0,
+  bonusGiven: false,
+  difficulty: 0,
+  owned: [],         // ids de jogadores comprados
+  stadiumBought: [], // ids de melhorias
+  matchHistory: [],
+  news: [],
+  currentEq: null,
+};
+
+let G = loadState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY);
+    return s ? Object.assign({}, DEFAULT_STATE, JSON.parse(s)) : Object.assign({}, DEFAULT_STATE);
+  } catch(e) { return Object.assign({}, DEFAULT_STATE); }
+}
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch(e) {}
+}
+function resetState() {
+  G = Object.assign({}, DEFAULT_STATE);
+  saveState();
+  location.reload();
+}
+
+// ============================================================
+// DADOS
+// ============================================================
+const PLAYERS = [
+  { id:1,  name:"Rodriguinho", pos:"MEI", emoji:"🧠", stars:4, power:12, cost:80,  age:26, nat:"🇧🇷" },
+  { id:2,  name:"Rony",        pos:"CA",  emoji:"🎯", stars:5, power:18, cost:150, age:24, nat:"🇦🇷" },
+  { id:3,  name:"Lucca",       pos:"ZAG", emoji:"🛡️", stars:3, power:8,  cost:50,  age:30, nat:"🇧🇷" },
+  { id:4,  name:"Pipenaldo",   pos:"PE",  emoji:"⚡", stars:4, power:11, cost:90,  age:22, nat:"🇺🇾" },
+  { id:5,  name:"Antony",      pos:"GOL", emoji:"🧤", stars:5, power:15, cost:120, age:28, nat:"🇧🇷" },
+  { id:6,  name:"Zuca",        pos:"MEI", emoji:"✨", stars:3, power:7,  cost:40,  age:20, nat:"🇵🇹" },
+  { id:7,  name:"Rafa",        pos:"LD",  emoji:"🏃", stars:3, power:6,  cost:35,  age:23, nat:"🇧🇷" },
+  { id:8,  name:"Ney",         pos:"VOL", emoji:"💪", stars:4, power:10, cost:70,  age:27, nat:"🇪🇸" },
+];
+
+const STADIUM = [
+  { id:'lights', emoji:"💡", name:"Iluminação de LED",       desc:"Noites de jogo mais animadas (+5 força)",   power:5,  cost:60  },
+  { id:'seats',  emoji:"🪑", name:"Cadeiras premium",         desc:"Torcida mais feliz, time motivado (+8)",    power:8,  cost:100 },
+  { id:'gym',    emoji:"🏋️", name:"Academia profissional",    desc:"Preparo físico avançado (+10 força)",       power:10, cost:140 },
+  { id:'campo',  emoji:"🌱", name:"Campo de gramado sintético",desc:"Treinos de qualidade (+7 força)",          power:7,  cost:90  },
+  { id:'video',  emoji:"📹", name:"Sala de análise de vídeo", desc:"Táticas refinadas (+12 força)",             power:12, cost:180 },
+];
+
+const BASE_PLAYERS = [
+  { pos:"GOL", name:"Antony",      emoji:"🧤", power:6 },
+  { pos:"ZAG", name:"Lucca",       emoji:"🛡️", power:4 },
+  { pos:"ZAG", name:"Lucca II",    emoji:"🛡️", power:4 },
+  { pos:"LD",  name:"Rafa",        emoji:"🏃", power:3 },
+  { pos:"LE",  name:"Rafa II",     emoji:"🏃", power:3 },
+  { pos:"VOL", name:"Ney",         emoji:"💪", power:4 },
+  { pos:"MEI", name:"Rodriguinho", emoji:"🧠", power:3 },
+  { pos:"MEI", name:"Zuca",        emoji:"✨", power:3 },
+  { pos:"PE",  name:"Pipenaldo",   emoji:"⚡", power:4 },
+  { pos:"CA",  name:"Rony",        emoji:"🎯", power:5 },
+  { pos:"PD",  name:"Rony II",     emoji:"⚡", power:4 },
+];
+
+const OPPONENTS = [
+  { name:"Ajax das Letras",          emoji:"📘", base:35 },
+  { name:"FC Geometria",             emoji:"📐", base:42 },
+  { name:"Real Equação",             emoji:"🔢", base:50 },
+  { name:"Atlético Álgebra",         emoji:"🧮", base:56 },
+  { name:"Campeões Matemáticos",     emoji:"🏆", base:63 },
+  { name:"Sporting Número Primo",    emoji:"🔵", base:48 },
+  { name:"Inter Fração",             emoji:"➗", base:52 },
+  { name:"Borussia Calculadora",     emoji:"🖩", base:58 },
+  { name:"PSG Fórmula",              emoji:"🇫🇷", base:60 },
+  { name:"Bayern Matemática",        emoji:"🔴", base:68 },
+];
+
+const DIFF_DATA = [
+  { reward:15, label:"Fácil",  color:"var(--green-light)"  },
+  { reward:30, label:"Médio",  color:"var(--gold)"         },
+  { reward:50, label:"Difícil",color:"var(--red-accent)"   },
+];
+
+// ============================================================
+// NAVEGAÇÃO
+// ============================================================
+function showScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name === 'elenco')      renderElenco();
+  if(name === 'mercado')     renderMercado();
+  if(name === 'campeonato')  renderCampeonato();
+  if(name === 'config')      renderConfig();
+}
+
+// ============================================================
+// EQUAÇÕES
+// ============================================================
+function rnd(a, b) { return Math.floor(Math.random() * (b-a+1)) + a; }
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+function generateEq() {
+  let eq, answer, steps;
+  const d = G.difficulty;
+
+  if(d === 0) {
+    // ax + b = c  (a>=2, x inteiro simples)
+    const a = rnd(2,6), x = rnd(-5,10);
+    const b = rnd(-12,12);
+    const c = a*x + b;
+    const bStr = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+    eq = `${a}x ${bStr} = ${c}`;
+    answer = x;
+    steps = [
+      `1) Isole o termo com x: ${a}x = ${c} ${b>=0 ? '-' : '+'} ${Math.abs(b)}`,
+      `2) Calcule: ${a}x = ${c - b}`,
+      `3) Divida por ${a}: x = ${c-b} ÷ ${a} = ${x}`,
+    ];
+  } else if(d === 1) {
+    // ax + b = cx + d  (termos em ambos os lados)
+    const x = rnd(-8,12);
+    const a = rnd(3,8), b = rnd(-15,15);
+    const c = rnd(1, a-1), d2 = rnd(-15,15);
+    // resolve: a*x+b = c*x+d2  → d2 = (a-c)*x+b
+    const lhs_c = a, lhs_b = b;
+    const rhs_c = c, rhs_b = (a-c)*x + b;
+    const lbStr = lhs_b >= 0 ? `+ ${lhs_b}` : `- ${Math.abs(lhs_b)}`;
+    const rbStr = rhs_b >= 0 ? `+ ${rhs_b}` : `- ${Math.abs(rhs_b)}`;
+    eq = `${lhs_c}x ${lbStr} = ${rhs_c}x ${rbStr}`;
+    answer = x;
+    const diff_c = lhs_c - rhs_c;
+    const diff_b = rhs_b - lhs_b;
+    steps = [
+      `1) Passe os x para a esquerda: ${lhs_c}x - ${rhs_c}x = ${rhs_b} - (${lhs_b})`,
+      `2) Simplifique: ${diff_c}x = ${diff_b}`,
+      `3) x = ${diff_b} ÷ ${diff_c} = ${x}`,
+    ];
+  } else {
+    // a(bx + c) = d  (com parênteses)
+    const x = rnd(-6,10);
+    const a = rnd(2,5), b2 = rnd(2,5), c2 = rnd(-8,8);
+    const d3 = a*(b2*x+c2);
+    eq = `${a}(${b2}x ${c2>=0?'+ '+c2:'- '+Math.abs(c2)}) = ${d3}`;
+    answer = x;
+    const expanded = a*b2;
+    const ec = a*c2;
+    const ecStr = ec >= 0 ? `+ ${ec}` : `- ${Math.abs(ec)}`;
+    steps = [
+      `1) Distribua: ${expanded}x ${ecStr} = ${d3}`,
+      `2) Isole: ${expanded}x = ${d3-ec}`,
+      `3) x = ${d3-ec} ÷ ${expanded} = ${x}`,
+    ];
+  }
+
+  G.currentEq = { display: eq, answer, steps };
+  saveState();
+
+  document.getElementById('eq-display').textContent = eq;
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').className = 'answer-input';
+  document.getElementById('feedback-box').className = 'feedback-box';
+  document.getElementById('step-hint').style.display = 'none';
+  document.getElementById('hint-toggle-btn').textContent = '💡 Ver passo a passo';
+}
+
+function checkAnswer() {
+  if(!G.currentEq) return;
+  const raw = document.getElementById('answer-input').value;
+  if(raw === '') return;
+  const input = parseInt(raw);
+  const inp = document.getElementById('answer-input');
+  const fb  = document.getElementById('feedback-box');
+
+  if(input === G.currentEq.answer) {
+    const reward = DIFF_DATA[G.difficulty].reward;
+    G.coins += reward;
+    G.solved++;
+    G.solvedToday++;
+    G.earnedToday += reward;
+    G.streak++;
+    if(G.streak > G.bestStreak) G.bestStreak = G.streak;
+    inp.className = 'answer-input correct';
+    let msg = `✅ Correto! +${reward} moedas`;
+
+    // streak bônus
+    if(G.streak > 0 && G.streak % 5 === 0) {
+      G.coins += 25;
+      G.earnedToday += 25;
+      msg += ` 🔥 +25 bônus de sequência!`;
+      addNews(`🔥 Sequência de ${G.streak} acertos! Bônus de 25 moedas conquistado.`);
+    }
+    // 5 equações sessão bônus
+    if(G.solvedToday === 5 && !G.bonusGiven) {
+      G.coins += 30;
+      G.earnedToday += 30;
+      G.bonusGiven = true;
+      msg += ` 🎉 +30 bônus de produtividade!`;
+      addNews(`🎯 5 equações resolvidas na sessão! +30 moedas de bônus.`);
+    }
+
+    fb.textContent = msg;
+    fb.className = 'feedback-box ok';
+    updateHUD();
+    updateTrainoStats();
+    setTimeout(generateEq, 1100);
+  } else {
+    G.streak = 0;
+    inp.className = 'answer-input wrong';
+    fb.textContent = `❌ Incorreto. A resposta não é ${input}. Revise os cálculos!`;
+    fb.className = 'feedback-box err';
+    setTimeout(() => { inp.className = 'answer-input'; }, 600);
+  }
+
+  // progress bar
+  const pct = Math.min(100, (G.solvedToday / 5) * 100);
+  document.getElementById('eq-progress').style.width = pct + '%';
+  document.getElementById('eq-count-lbl').textContent = `${Math.min(G.solvedToday, 5)} / 5 equações`;
+
+  // streak badge
+  const sa = document.getElementById('streak-area');
+  if(G.streak >= 2) {
+    sa.innerHTML = `<div class="streak-badge">🔥 Sequência: ${G.streak} acertos!</div>`;
+  } else {
+    sa.innerHTML = '';
+  }
+
+  saveState();
+}
+
+function setDiff(d, btn, cls) {
+  G.difficulty = d;
+  saveState();
+  document.querySelectorAll('.diff-tab').forEach(b => b.className = 'diff-tab');
+  btn.className = `diff-tab ${cls}`;
+  generateEq();
+}
+
+function toggleHint() {
+  const hint = document.getElementById('step-hint');
+  const btn  = document.getElementById('hint-toggle-btn');
+  if(!G.currentEq) return;
+  if(hint.style.display === 'none' || !hint.style.display) {
+    hint.innerHTML = G.currentEq.steps.join('<br>');
+    hint.style.display = 'block';
+    btn.textContent = '🙈 Ocultar passo a passo';
+  } else {
+    hint.style.display = 'none';
+    btn.textContent = '💡 Ver passo a passo';
+  }
+}
+
+function updateTrainoStats() {
+  document.getElementById('s-coins').textContent  = G.coins;
+  document.getElementById('s-streak').textContent  = G.streak;
+  document.getElementById('s-solved').textContent  = G.solvedToday;
+  document.getElementById('s-earned').textContent  = G.earnedToday;
+}
+
+// ============================================================
+// HUD
+// ============================================================
+function updateHUD() {
+  document.getElementById('h-coins').textContent  = G.coins;
+  document.getElementById('h-power').textContent  = G.power;
+  document.getElementById('h-pts').textContent    = G.pts + ' pts';
+  document.getElementById('h-rodada').textContent = G.rodada;
+  updateTrainoStats();
+}
+
+// ============================================================
+// NEWS
+// ============================================================
+function addNews(msg) {
+  G.news.unshift({ msg, ts: Date.now() });
+  if(G.news.length > 8) G.news.pop();
+  renderNews();
+  saveState();
+}
+function renderNews() {
+  const feed = document.getElementById('news-feed');
+  if(!G.news.length) return;
+  const items = G.news.map(n => {
+    const mins = Math.floor((Date.now() - n.ts) / 60000);
+    const ts = mins < 1 ? 'agora' : mins < 60 ? `${mins}m atrás` : `${Math.floor(mins/60)}h atrás`;
+    return `<div class="news-item"><span class="news-time">${ts}</span>${n.msg}</div>`;
+  }).join('');
+  feed.innerHTML = items;
+}
+
+// ============================================================
+// ELENCO
+// ============================================================
+const FORMATION_SLOTS = [
+  [{ pos:'GOL' }],
+  [{ pos:'ZAG' },{ pos:'ZAG' },{ pos:'LD' },{ pos:'LE' }],
+  [{ pos:'VOL' },{ pos:'MEI' },{ pos:'MEI' }],
+  [{ pos:'PE' },{ pos:'CA' },{ pos:'PD' }],
+];
+
+function getPlayerForPos(pos, usedIds) {
+  // Find a purchased player matching position (not yet used in formation)
+  const bought = PLAYERS.filter(p => p.pos === pos && G.owned.includes(p.id) && !usedIds.has(p.id));
+  if(bought.length) { usedIds.add(bought[0].id); return { ...bought[0], isOwned: true }; }
+  // fallback base player
+  const base = BASE_PLAYERS.find(p => p.pos === pos);
+  return base || { pos, name: '—', emoji:'🔵', power:0 };
+}
+
+function renderElenco() {
+  const view = document.getElementById('formation-view');
+  const usedIds = new Set();
+  view.innerHTML = FORMATION_SLOTS.map(row => {
+    const cols = row.map(slot => {
+      const pl = getPlayerForPos(slot.pos, usedIds);
+      const star = pl.isOwned ? 'star' : '';
+      return `<div class="f-player ${star}">
+        <div class="f-player-pos">${slot.pos}</div>
+        <div class="f-player-name">${pl.emoji} ${pl.name}</div>
+        <div class="f-player-pow">${pl.power > 0 ? '+'+pl.power : ''}</div>
+      </div>`;
+    }).join('');
+    return `<div class="f-row">${cols}</div>`;
+  }).join('');
+
+  // roster
+  const roster = document.getElementById('roster-view');
+  const ownedList = PLAYERS.filter(p => G.owned.includes(p.id));
+  if(!ownedList.length) {
+    roster.innerHTML = `<div style="grid-column:1/-1;color:var(--text3);font-size:13px;padding:10px 0;">Nenhum jogador contratado ainda. Vá ao Mercado!</div>`;
+    return;
+  }
+  roster.innerHTML = ownedList.map(p => {
+    const pct = Math.round((p.power / 20) * 100);
+    return `<div class="roster-card">
+      <div class="player-avatar" style="background:rgba(58,134,255,0.12)">${p.emoji}</div>
+      <div style="flex:1;min-width:0">
+        <div class="player-info-name">${p.name} ${p.nat}</div>
+        <div class="player-info-pos">${p.pos} · ${p.age} anos</div>
+        <div class="player-stars">${'★'.repeat(p.stars)}${'☆'.repeat(5-p.stars)}</div>
+        <div class="player-power-bar">
+          <div style="font-size:10px;color:var(--text3);">Força +${p.power}</div>
+          <div class="pow-track"><div class="pow-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// MERCADO
+// ============================================================
+function renderMercado() {
+  const grid = document.getElementById('market-grid');
+  grid.innerHTML = PLAYERS.map(p => {
+    const owned = G.owned.includes(p.id);
+    const cantAfford = !owned && G.coins < p.cost;
+    return `<div class="market-card ${owned?'owned':''} ${cantAfford && !owned ? 'cant-afford' : ''}">
+      <div class="market-header">
+        <div class="market-name">${p.emoji} ${p.name}</div>
+        <div class="market-pos-badge">${p.pos}</div>
+      </div>
+      <div class="market-stars">${'★'.repeat(p.stars)}${'☆'.repeat(5-p.stars)}</div>
+      <div class="market-stats">
+        <span>⚡ +${p.power}</span>
+        <span>🎂 ${p.age} anos</span>
+        <span>${p.nat}</span>
+      </div>
+      <div class="market-footer">
+        ${owned
+          ? `<span class="owned-tag">✓ No elenco</span>`
+          : `<div class="market-price">💰 ${p.cost}</div>
+             <button class="btn ${cantAfford?'btn-red':'btn-gold'}" ${cantAfford?'title="Moedas insuficientes"':''} onclick="buyPlayer(${p.id})">
+               ${cantAfford ? '🔒 Insuficiente' : 'Contratar'}
+             </button>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+
+  const stadList = document.getElementById('stadium-list');
+  stadList.innerHTML = STADIUM.map(s => {
+    const built = G.stadiumBought.includes(s.id);
+    const cantAfford = !built && G.coins < s.cost;
+    return `<div class="stadium-card">
+      <span class="stadium-icon">${s.emoji}</span>
+      <div class="stadium-info">
+        <div class="stadium-name">${s.name} ${built ? '<span class="badge badge-green">Construído</span>' : ''}</div>
+        <div class="stadium-desc">${s.desc}</div>
+      </div>
+      ${built
+        ? `<div class="stadium-built">✓ Pronto</div>`
+        : `<div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+             <div class="market-price" style="font-size:13px">💰 ${s.cost}</div>
+             <button class="btn ${cantAfford?'btn-red':'btn-green'}" style="font-size:12px;padding:6px 12px;" onclick="buyStadium('${s.id}')">
+               ${cantAfford ? '🔒' : 'Comprar'}
+             </button>
+           </div>`
+      }
+    </div>`;
+  }).join('');
+}
+
+function buyPlayer(id) {
+  const p = PLAYERS.find(x => x.id === id);
+  if(G.owned.includes(id)) return;
+  if(G.coins < p.cost) { showToast('❌ Moedas insuficientes!'); return; }
+  G.coins -= p.cost;
+  G.power += p.power;
+  G.owned.push(id);
+  addNews(`🤝 <span class="news-em">${p.name}</span> foi contratado! ⚡ +${p.power} força.`);
+  saveState();
+  updateHUD();
+  renderMercado();
+  showToast(`✅ ${p.name} contratado!`);
+}
+
+function buyStadium(id) {
+  const s = STADIUM.find(x => x.id === id);
+  if(G.stadiumBought.includes(id)) return;
+  if(G.coins < s.cost) { showToast('❌ Moedas insuficientes!'); return; }
+  G.coins -= s.cost;
+  G.power += s.power;
+  G.stadiumBought.push(id);
+  addNews(`🏟️ <span class="news-em">${s.name}</span> construída! ⚡ +${s.power} força.`);
+  saveState();
+  updateHUD();
+  renderMercado();
+  showToast(`🏟️ ${s.name} construída!`);
+}
+
+// ============================================================
+// CAMPEONATO
+// ============================================================
+function getOpponent(rodada) {
+  const idx = (rodada - 1) % OPPONENTS.length;
+  const opp = OPPONENTS[idx];
+  const growth = Math.floor((rodada - 1) / OPPONENTS.length) * 10;
+  return { ...opp, power: opp.base + growth };
+}
+
+function renderCampeonato() {
+  const cont = document.getElementById('champ-content');
+
+  if(G.rodada > 10) {
+    renderSeasonEnd(cont); return;
+  }
+
+  const opp = getOpponent(G.rodada);
+  const myPow = G.power;
+  const winProb = Math.round(Math.min(90, Math.max(10, (myPow / (myPow + opp.power)) * 100)));
+
+  let histHTML = '';
+  if(G.matchHistory.length) {
+    histHTML = G.matchHistory.slice(-5).reverse().map(m => {
+      const cls = m.result === 'W' ? 'score-win' : m.result === 'D' ? 'score-draw' : 'score-loss';
+      return `<div class="bracket-match">
+        <div class="match-team"><div class="match-team-name">⚽ Equações FC</div></div>
+        <div class="match-score ${cls}">${m.myG} – ${m.oppG}</div>
+        <div class="match-team" style="text-align:right">
+          <div class="match-team-name">${m.oppEmoji} ${m.oppName}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  cont.innerHTML = `
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Rodada ${G.rodada} de 10 · Temporada ${G.season}</div>
+      <div class="bracket-match next">
+        <div class="match-team">
+          <div class="match-team-name">⚽ Equações FC</div>
+          <div class="match-team-pow">Força: ${myPow}</div>
+        </div>
+        <div class="match-vs">VS</div>
+        <div class="match-team" style="text-align:right">
+          <div class="match-team-name">${opp.emoji} ${opp.name}</div>
+          <div class="match-team-pow">Força: ${opp.power}</div>
+        </div>
+      </div>
+      <div class="win-prob">
+        <span style="color:var(--green-light);min-width:30px">${winProb}%</span>
+        <div class="prob-bar"><div class="prob-fill" style="width:${winProb}%"></div></div>
+        <span style="color:var(--text3);font-size:11px">prob. de vitória</span>
+      </div>
+      <button class="btn btn-green btn-full" onclick="playMatch()">▶ Disputar partida</button>
+      <div class="result-panel" id="result-panel"></div>
+    </div>
+
+    ${histHTML ? `<div class="card"><div class="card-title"><span class="dot"></span>Últimas partidas</div>${histHTML}</div>` : ''}
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Classificação</div>
+      <div id="table-view"></div>
+    </div>
+  `;
+  renderTable();
+}
+
+function playMatch() {
+  if(G.rodada > 10) return;
+  const opp = getOpponent(G.rodada);
+  const myAdj  = G.power + rnd(-10, 10);
+  const oppAdj = opp.power + rnd(-10, 10);
+  const total  = myAdj + oppAdj;
+  const myG    = Math.max(0, Math.round((myAdj / total) * rnd(2, 5) + (Math.random() > 0.7 ? 1 : 0)));
+  const oppG   = Math.max(0, Math.round((oppAdj / total) * rnd(2, 5)));
+
+  const win = myG > oppG, draw = myG === oppG;
+  const result = win ? 'W' : draw ? 'D' : 'L';
+
+  if(win)  { G.wins++;  G.pts += 3; G.coins += 20; }
+  if(draw) { G.draws++; G.pts += 1; }
+  if(!win && !draw) G.losses++;
+
+  G.matchHistory.push({ oppName: opp.name, oppEmoji: opp.emoji, myG, oppG, result });
+  G.rodada++;
+  saveState();
+  updateHUD();
+
+  const rpanel = document.getElementById('result-panel');
+  if(rpanel) {
+    rpanel.style.display = 'block';
+    const cls = win ? 'score-win' : draw ? 'score-draw' : 'score-loss';
+    rpanel.innerHTML = `
+      <div class="result-score-big ${cls}">${myG} – ${oppG}</div>
+      <div class="result-label">${opp.emoji} ${opp.name}</div>
+      <div class="result-reward">${win ? '🏆 Vitória! +3 pts, +20 moedas' : draw ? '🤝 Empate! +1 pt' : '😞 Derrota. Fortaleça o elenco!'}</div>
+    `;
+  }
+
+  if(win) addNews(`🏆 <span class="news-em">Vitória ${myG}x${oppG}</span> contra ${opp.name}! +20 moedas.`);
+  else if(draw) addNews(`🤝 Empate ${myG}x${oppG} contra ${opp.name}.`);
+  else addNews(`😞 Derrota ${myG}x${oppG} para ${opp.name}. Resolva equações e contrate reforços!`);
+
+  setTimeout(() => {
+    if(G.rodada > 10) renderCampeonato();
+    else renderTable();
+  }, 800);
+}
+
+function renderTable() {
+  const rows = [
+    { name:"⚽ Equações FC",          pts: G.pts,                           r: `${G.wins}V ${G.draws}E ${G.losses}D`, me: true },
+    { name:`📘 Ajax das Letras`,       pts: Math.max(0, G.pts - rnd(0,4)),   r: '', me: false },
+    { name:`📐 FC Geometria`,          pts: Math.max(0, G.pts - rnd(1,6)),   r: '', me: false },
+    { name:`🔢 Real Equação`,          pts: Math.max(0, G.pts - rnd(2,8)),   r: '', me: false },
+    { name:`🧮 Atlético Álgebra`,      pts: Math.max(0, G.pts - rnd(3,10)),  r: '', me: false },
+  ].sort((a,b) => b.pts - a.pts || (a.me ? -1 : 1));
+
+  const tv = document.getElementById('table-view');
+  if(!tv) return;
+  tv.innerHTML = rows.map((r, i) => `
+    <div class="table-row">
+      <div class="table-pos ${i===0?'first':''}">${i+1}</div>
+      <div class="table-name" style="${r.me?'font-weight:600;color:var(--green-light)':''}">${r.name}</div>
+      <div class="table-rec">${r.r}</div>
+      <div class="table-pts">${r.pts} pts</div>
+    </div>
+  `).join('');
+}
+
+function renderSeasonEnd(cont) {
+  const champ = G.pts >= 18;
+  cont.innerHTML = `
+    <div class="${champ ? 'champion-banner' : 'card'}">
+      <div class="champion-trophy">${champ ? '🏆' : '📋'}</div>
+      <div class="champion-title">${champ ? 'CAMPEÃO!' : 'Temporada Encerrada'}</div>
+      <div style="margin-top:8px;color:var(--text2);font-size:14px">
+        ${G.wins}V · ${G.draws}E · ${G.losses}D — ${G.pts} pontos
+      </div>
+      <div style="margin-top:6px;font-size:13px;color:var(--text3)">${G.solved} equações resolvidas no total</div>
+      <button class="btn btn-gold" style="margin-top:1rem;min-width:160px" onclick="newSeason()">
+        Nova temporada →
+      </button>
+    </div>
+  `;
+}
+
+function newSeason() {
+  G.rodada = 1;
+  G.season++;
+  G.wins = 0; G.draws = 0; G.losses = 0; G.pts = 0;
+  G.matchHistory = [];
+  G.solvedToday = 0; G.earnedToday = 0; G.bonusGiven = false;
+  saveState();
+  updateHUD();
+  addNews(`🆕 <span class="news-em">Temporada ${G.season}</span> iniciada! Bom trabalho!`);
+  renderCampeonato();
+}
+
+// ============================================================
+// CONFIGURAÇÕES
+// ============================================================
+
+// Custom data stored in G
+// G.customPlayers: array of player overrides {id, name, emoji}
+// G.customEqs: {easy:[], medium:[], hard:[]}  each = {eq, answer}
+// G.clubName: string
+// G.clubEmoji: string
+// G.rewards: [r0, r1, r2]
+
+function initConfigDefaults() {
+  if(!G.customPlayers) G.customPlayers = PLAYERS.map(p => ({ id:p.id, name:p.name, emoji:p.emoji }));
+  if(!G.customEqs) G.customEqs = { easy:[], medium:[], hard:[] };
+  if(!G.clubName) G.clubName = 'Equações FC';
+  if(!G.clubEmoji) G.clubEmoji = '⚽';
+  if(!G.rewards) G.rewards = [15, 30, 50];
+}
+
+function renderConfig() {
+  initConfigDefaults();
+
+  // Clube tab
+  document.getElementById('cfg-club-name').value = G.clubName;
+  document.getElementById('cfg-club-emoji').value = G.clubEmoji;
+  document.getElementById('cfg-r0').value = G.rewards[0];
+  document.getElementById('cfg-r1').value = G.rewards[1];
+  document.getElementById('cfg-r2').value = G.rewards[2];
+
+  // Jogadores tab
+  renderBasePlayerEditor();
+  renderPlayerEditor();
+
+  // Equações tab
+  renderEqEditor('easy');
+  renderEqEditor('medium');
+  renderEqEditor('hard');
+
+  // Sistema tab
+  document.getElementById('sys-solved').textContent = G.solved || 0;
+  document.getElementById('sys-streak').textContent = G.bestStreak || 0;
+  document.getElementById('sys-coins').textContent = (G.coinsSpent || 0);
+  document.getElementById('sys-season').textContent = G.season || 1;
+}
+
+function renderBasePlayerEditor() {
+  const grid = document.getElementById('base-player-editor-grid');
+  grid.innerHTML = BASE_PLAYERS.map((p, i) => `
+    <div class="player-editor-card">
+      <div class="player-editor-header">
+        <span class="player-editor-emoji">${p.emoji}</span>
+        <span class="player-editor-pos">${p.pos}</span>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-label">Nome</label>
+        <input class="cfg-input" id="bpname-${i}" type="text" maxlength="20" value="${p.name}">
+      </div>
+    </div>`).join('');
+}
+
+// ---- CONFIG: CLUBE ----
+function saveClubeConfig() {
+  const name = document.getElementById('cfg-club-name').value.trim();
+  const emoji = document.getElementById('cfg-club-emoji').value.trim();
+  const r0 = parseInt(document.getElementById('cfg-r0').value);
+  const r1 = parseInt(document.getElementById('cfg-r1').value);
+  const r2 = parseInt(document.getElementById('cfg-r2').value);
+  if(!name) { showToast('❌ Nome do clube obrigatório'); return; }
+  if(isNaN(r0)||isNaN(r1)||isNaN(r2)) { showToast('❌ Recompensas inválidas'); return; }
+  G.clubName = name;
+  G.clubEmoji = emoji || '⚽';
+  G.rewards = [r0, r1, r2];
+  // update DIFF_DATA rewards live
+  DIFF_DATA[0].reward = r0;
+  DIFF_DATA[1].reward = r1;
+  DIFF_DATA[2].reward = r2;
+  saveState();
+  updateClubHeader();
+  showToast('✅ Clube salvo!');
+}
+
+function updateClubHeader() {
+  initConfigDefaults();
+  document.getElementById('h-club-name').textContent = G.clubName;
+  document.querySelector('.club-crest').textContent = G.clubEmoji;
+  document.title = `Futebol Manager — ${G.clubName}`;
+}
+
+// ---- CONFIG: JOGADORES ----
+function renderPlayerEditor() {
+  const grid = document.getElementById('player-editor-grid');
+  grid.innerHTML = G.customPlayers.map((cp, idx) => {
+    const base = PLAYERS.find(p => p.id === cp.id);
+    return `<div class="player-editor-card">
+      <div class="player-editor-header">
+        <span class="player-editor-emoji">${cp.emoji}</span>
+        <span class="player-editor-pos">${base.pos}</span>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto">${base.stars}★</span>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-label">Nome</label>
+        <input class="cfg-input" id="pname-${cp.id}" type="text" maxlength="20" value="${cp.name}">
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-label">Emoji</label>
+        <input class="cfg-input" id="pemoji-${cp.id}" type="text" maxlength="4" value="${cp.emoji}" style="font-size:18px;width:60px;">
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function savePlayersConfig() {
+  // Save base squad names
+  BASE_PLAYERS.forEach((p, i) => {
+    const el = document.getElementById(`bpname-${i}`);
+    if(el && el.value.trim()) p.name = el.value.trim();
+  });
+  G.customBasePlayers = BASE_PLAYERS.map(p => ({ pos:p.pos, name:p.name, emoji:p.emoji, power:p.power }));
+
+  // Save market players
+  G.customPlayers = PLAYERS.map(p => {
+    const nameEl  = document.getElementById(`pname-${p.id}`);
+    const emojiEl = document.getElementById(`pemoji-${p.id}`);
+    return {
+      id: p.id,
+      name:  nameEl  ? nameEl.value.trim()  || p.name  : p.name,
+      emoji: emojiEl ? emojiEl.value.trim() || p.emoji : p.emoji,
+    };
+  });
+  G.customPlayers.forEach(cp => {
+    const p = PLAYERS.find(x => x.id === cp.id);
+    if(p) { p.name = cp.name; p.emoji = cp.emoji; }
+  });
+  saveState();
+  showToast('✅ Jogadores salvos!');
+}
+
+function resetPlayers() {
+  G.customPlayers = null;
+  initConfigDefaults();
+  // restore PLAYERS defaults
+  const defaults = [
+    {id:1,name:"Rodriguinho",emoji:"🧠"},{id:2,name:"Rony",emoji:"🎯"},
+    {id:3,name:"Lucca",emoji:"🛡️"},{id:4,name:"Pipenaldo",emoji:"⚡"},
+    {id:5,name:"Antony",emoji:"🧤"},{id:6,name:"Zuca",emoji:"✨"},
+    {id:7,name:"Rafa",emoji:"🏃"},{id:8,name:"Ney",emoji:"💪"},
+  ];
+  defaults.forEach(d => { const p = PLAYERS.find(x => x.id === d.id); if(p){p.name=d.name;p.emoji=d.emoji;} });
+  renderPlayerEditor();
+  saveState();
+  showToast('↩ Jogadores restaurados');
+}
+
+// ---- CONFIG: EQUAÇÕES ----
+function renderEqEditor(diff) {
+  const container = document.getElementById(`eq-items-${diff}`);
+  const list = G.customEqs[diff];
+  container.innerHTML = list.length === 0
+    ? `<div style="font-size:12px;color:var(--text3);padding:6px 0;">Nenhuma equação personalizada. Usando gerador automático.</div>`
+    : list.map((eq, i) => eqRowHTML(diff, i, eq)).join('');
+}
+
+function eqRowHTML(diff, i, eq) {
+  return `<div class="eq-editor-item" id="eq-row-${diff}-${i}">
+    <div>
+      <div class="eq-label">Equação</div>
+      <input class="cfg-input mono" id="eq-expr-${diff}-${i}" type="text" value="${eq.eq}" placeholder="Ex: 3x + 6 = 15">
+    </div>
+    <div>
+      <div class="eq-label">x =</div>
+      <input class="cfg-input" id="eq-ans-${diff}-${i}" type="number" value="${eq.answer}" style="text-align:center;">
+    </div>
+    <button class="btn-icon" onclick="removeEqRow('${diff}',${i})" title="Remover">🗑</button>
+  </div>`;
+}
+
+function addEqRow(diff) {
+  G.customEqs[diff].push({ eq: '', answer: 0 });
+  renderEqEditor(diff);
+}
+
+function removeEqRow(diff, i) {
+  G.customEqs[diff].splice(i, 1);
+  renderEqEditor(diff);
+}
+
+function saveEqConfig() {
+  const diffs = ['easy','medium','hard'];
+  let errors = 0;
+  diffs.forEach(diff => {
+    const saved = [];
+    G.customEqs[diff].forEach((_, i) => {
+      const exprEl = document.getElementById(`eq-expr-${diff}-${i}`);
+      const ansEl  = document.getElementById(`eq-ans-${diff}-${i}`);
+      if(!exprEl) return;
+      const expr = exprEl.value.trim();
+      const ans  = parseInt(ansEl.value);
+      if(!expr) return;
+      if(isNaN(ans)) { errors++; return; }
+      saved.push({ eq: expr, answer: ans });
+    });
+    G.customEqs[diff] = saved;
+  });
+  if(errors) { showToast(`❌ ${errors} equação(ões) com resposta inválida`); return; }
+  saveState();
+  showToast('✅ Equações salvas!');
+  renderEqEditor('easy'); renderEqEditor('medium'); renderEqEditor('hard');
+}
+
+function clearAllEqs() {
+  if(!confirm('Limpar todas as equações personalizadas?')) return;
+  G.customEqs = { easy:[], medium:[], hard:[] };
+  saveState();
+  renderEqEditor('easy'); renderEqEditor('medium'); renderEqEditor('hard');
+  showToast('🗑 Equações limpas');
+}
+
+function toggleEqSection(diff) {
+  const list    = document.getElementById(`eq-list-${diff}`);
+  const toggle  = document.getElementById(`eq-toggle-${diff}`);
+  const open    = list.style.display !== 'none';
+  list.style.display  = open ? 'none' : 'block';
+  toggle.textContent  = open ? '▼ expandir' : '▲ recolher';
+}
+
+// ---- CONFIG: SISTEMA ----
+function exportSave() {
+  const data = JSON.stringify(G, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'equacoes_fc_save.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📤 Save exportado!');
+}
+
+function importSave(event) {
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      Object.assign(G, data);
+      saveState(); updateHUD(); updateClubHeader();
+      showToast('📥 Save importado!');
+      renderConfig();
+    } catch(err) { showToast('❌ Arquivo inválido'); }
+  };
+  reader.readAsText(file);
+}
+
+function confirmReset() {
+  if(!confirm('Tem certeza? Todo o progresso será perdido!')) return;
+  resetState();
+}
+
+// ---- CFG TAB SWITCHING ----
+function switchCfgTab(name, btn) {
+  document.querySelectorAll('.tab-cfg').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.cfg-tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cfg-' + name).classList.add('active');
+  if(name === 'sistema') {
+    document.getElementById('sys-solved').textContent = G.solved || 0;
+    document.getElementById('sys-streak').textContent = G.bestStreak || 0;
+    document.getElementById('sys-season').textContent = G.season || 1;
+  }
+}
+
+// ============================================================
+// PATCH generateEq to use custom equations when available
+// ============================================================
+const _origGenerateEq = generateEq;
+generateEq = function() {
+  initConfigDefaults();
+  const diffMap = ['easy','medium','hard'];
+  const bank = G.customEqs[diffMap[G.difficulty]];
+  if(bank && bank.length > 0) {
+    const item = bank[Math.floor(Math.random() * bank.length)];
+    G.currentEq = {
+      display: item.eq,
+      answer: item.answer,
+      steps: [`A equação personalizada é: ${item.eq}`, `Resolva para x.`, `Resposta: x = ${item.answer}`]
+    };
+    saveState();
+    document.getElementById('eq-display').textContent = item.eq;
+    document.getElementById('answer-input').value = '';
+    document.getElementById('answer-input').className = 'answer-input';
+    document.getElementById('feedback-box').className = 'feedback-box';
+    document.getElementById('step-hint').style.display = 'none';
+    document.getElementById('hint-toggle-btn').textContent = '💡 Ver passo a passo';
+    return;
+  }
+  _origGenerateEq();
+};
+
+
+function toggleGuide() {
+  const col = document.getElementById('guide-col');
+  const btn = document.getElementById('guide-toggle-btn');
+  const isOpen = col.classList.toggle('open');
+  btn.classList.toggle('active', isOpen);
+  btn.textContent = isOpen ? '✖ Fechar guia' : '📖 Instruções';
+  document.body.classList.toggle('split-mode', isOpen);
+}
+
+function shareGame() {
+  const text = `⚽ Estou jogando Futebol Manager — Equações FC!\n`
+    + `🏆 ${G.wins}V ${G.draws}E ${G.losses}D — ${G.pts} pts\n`
+    + `💰 ${G.coins} moedas · ⚡ Força ${G.power}\n`
+    + `📐 ${G.solved} equações resolvidas\n`
+    + `Temporada ${G.season} · Rodada ${G.rodada}/10`;
+
+  if (navigator.share) {
+    navigator.share({ title: 'Futebol Manager — Equações FC', text })
+      .catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('📋 Resultado copiado! Cole onde quiser.');
+    }).catch(() => {
+      // fallback: show in modal
+      document.getElementById('modal-body').innerHTML =
+        `<h2 style="margin-bottom:12px">🔗 Compartilhar</h2>
+         <p style="margin-bottom:12px;color:var(--text2)">Copie o texto abaixo:</p>
+         <textarea readonly style="width:100%;height:120px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:10px;font-size:13px;resize:none;">${text}</textarea>`;
+      document.getElementById('modal-backdrop').classList.add('open');
+    });
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(function init() {
+  initConfigDefaults();
+  // Apply saved custom base squad names
+  if(G.customBasePlayers) {
+    G.customBasePlayers.forEach((cp, i) => {
+      if(BASE_PLAYERS[i]) BASE_PLAYERS[i].name = cp.name;
+    });
+  }
+  // Apply saved custom player names/emojis to live PLAYERS array
+  if(G.customPlayers) {
+    G.customPlayers.forEach(cp => {
+      const p = PLAYERS.find(x => x.id === cp.id);
+      if(p) { p.name = cp.name; p.emoji = cp.emoji; }
+    });
+  }
+  // Apply saved rewards
+  if(G.rewards) {
+    DIFF_DATA[0].reward = G.rewards[0];
+    DIFF_DATA[1].reward = G.rewards[1];
+    DIFF_DATA[2].reward = G.rewards[2];
+  }
+  updateHUD();
+  updateClubHeader();
+  if(G.news.length) renderNews();
+  generateEq();
+  // restore difficulty tabs
+  const labels = ['active-easy','active-medium','active-hard'];
+  document.querySelectorAll('.diff-tab').forEach((b,i) => {
+    b.className = 'diff-tab' + (i === G.difficulty ? ' '+labels[i] : '');
+  });
+})();
+</script>
+</body>
+</html>
